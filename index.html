@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayPal – Secure Login</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue:        #0070ba;
+    --blue-dark:   #003087;
+    --blue-hover:  #005ea6;
+    --gold:        #ffc439;
+    --gold-hover:  #f0b429;
+    --bg:          #f0f4f8;
+    --card:        #ffffff;
+    --text:        #1a1f24;
+    --muted:       #6c7378;
+    --border:      #d4d9de;
+    --error:       #c0392b;
+    --success:     #1a7f4b;
+    --radius:      14px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 15%, rgba(0,112,186,0.08) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 85%, rgba(0,48,135,0.06) 0%, transparent 55%);
+    z-index: -1;
+  }
+
+  /* ── PAGE TRANSITION ── */
+  .page {
+    width: 100%;
+    max-width: 420px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    animation: pageIn 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  .page.active { display: flex; }
+
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(28px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0)    scale(1); }
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow:
+      0 1px 3px rgba(0,0,0,0.06),
+      0 8px 24px rgba(0,0,0,0.08),
+      0 24px 48px rgba(0,0,0,0.04);
+    width: 100%;
+    padding: 44px 40px 36px;
+  }
+
+  /* ── LOGO ── */
+  .logo {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 30px;
+  }
+  .logo-text {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .logo-text .pay { color: var(--blue-dark); }
+  .logo-text .pal { color: var(--blue); }
+
+  /* ── HEADINGS ── */
+  h1 {
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: -0.3px;
+  }
+  .subtitle {
+    font-size: 13.5px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+
+  /* ── FIELDS ── */
+  .field { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 7px;
+  }
+
+  input[type="email"],
+  input[type="password"],
+  input[type="text"] {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3.5px rgba(0,112,186,0.13);
+  }
+  input.has-error { border-color: var(--error); }
+
+  .err {
+    font-size: 12px;
+    color: var(--error);
+    margin-top: 5px;
+    display: none;
+  }
+  .err.show { display: block; }
+
+  /* ── FORGOT ── */
+  .forgot {
+    text-align: right;
+    margin-top: -10px;
+    margin-bottom: 22px;
+  }
+  .forgot a {
+    font-size: 13px;
+    color: var(--blue);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .forgot a:hover { text-decoration: underline; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 50px;
+    font-size: 15.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.12s, box-shadow 0.2s;
+    letter-spacing: 0.1px;
+  }
+  .btn:active { transform: scale(0.983); }
+
+  .btn-primary {
+    background: var(--blue);
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  .btn-primary:hover {
+    background: var(--blue-hover);
+    box-shadow: 0 4px 16px rgba(0,112,186,0.32);
+  }
+
+  .btn-primary.loading { pointer-events: none; opacity: 0.8; }
+  .btn-primary.loading .btn-label { display: none; }
+  .btn-primary.loading::after {
+    content: '';
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 2.5px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .btn-gold {
+    background: var(--gold);
+    color: var(--text);
+  }
+  .btn-gold:hover {
+    background: var(--gold-hover);
+    box-shadow: 0 4px 16px rgba(255,196,57,0.38);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--blue);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px;
+    width: auto;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0 auto;
+    transition: opacity 0.2s;
+  }
+  .btn-ghost:hover { opacity: 0.75; }
+
+  /* ── DIVIDER ── */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .divider::before, .divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .divider span { font-size: 12px; color: var(--muted); }
+
+  /* ── OTP INPUTS ── */
+  .otp-group {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .otp-group input {
+    width: 52px;
+    height: 58px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    caret-color: var(--blue);
+    color: var(--text);
+  }
+  .otp-group input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3.5px rgba(0,112,186,0.13);
+    transform: scale(1.06);
+  }
+  .otp-group input.filled {
+    border-color: var(--blue);
+    background: #f0f7ff;
+  }
+  .otp-group.shake {
+    animation: shake 0.4s ease;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+  }
+
+  /* ── INFO BADGE ── */
+  .info-badge {
+    background: #eef6ff;
+    border: 1px solid #c8e0f7;
+    border-radius: 9px;
+    padding: 11px 14px;
+    font-size: 13px;
+    color: #1a5276;
+    margin-bottom: 22px;
+    line-height: 1.5;
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+  }
+  .info-badge svg { flex-shrink: 0; margin-top: 1px; }
+
+  /* ── RESEND ── */
+  .resend-row {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 16px;
+  }
+  .resend-row a {
+    color: var(--blue);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .resend-row a:hover { text-decoration: underline; }
+
+  /* ── SUCCESS PAGE ── */
+  .success-icon {
+    width: 70px; height: 70px;
+    background: linear-gradient(135deg, #27ae60, #1a7f4b);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    box-shadow: 0 6px 20px rgba(39,174,96,0.3);
+    animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+    animation-delay: 0.1s;
+  }
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .success-icon svg { width: 32px; height: 32px; }
+
+  .success-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .success-sub {
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+  .account-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 24px;
+  }
+  .account-card .ac-label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .account-card .ac-value {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .balance {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--blue-dark);
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .balance-label {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .footer-links {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .footer-links a {
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .footer-links a:hover { color: var(--blue); }
+  .footer-copy {
+    font-size: 11.5px;
+    color: #aab0b6;
+  }
+
+  /* ── SECURITY BADGE ── */
+  .security-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .security-row svg { color: #27ae60; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ PAGE 1 — LOGIN ══════════════════ -->
+<div class="page active" id="page1">
+  <div class="card">
+    <div class="logo">
+      <div class="logo-text"><span class="pay">Pay</span><span class="pal">Pal</span></div>
+    </div>
+
+    <h1>Log in to your account</h1>
+    <p class="subtitle">Enter your credentials to continue securely.</p>
+
+    <div class="field">
+      <label for="email">Email address</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+      <div class="err" id="emailErr">Please enter a valid email address.</div>
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="Your password" autocomplete="current-password">
+      <div class="err" id="passErr">Password must be at least 8 characters.</div>
+    </div>
+
+    <div class="forgot"><a href="#">Forgot password?</a></div>
+
+    <button class="btn btn-primary" id="loginBtn" onclick="handleLogin()">
+      <span class="btn-label">Log In</span>
+    </button>
+
+    <div class="divider"><span>New to PayPal?</span></div>
+
+    <button class="btn btn-gold">Create an Account</button>
+
+    <div class="security-row">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      256-bit SSL encryption
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-links">
+      <a href="#">Privacy</a><a href="#">Legal</a><a href="#">Contact</a><a href="#">Help</a>
+    </div>
+    <div class="footer-copy">© 2026 PayPal, Inc. All rights reserved.</div>
+  </div>
+</div>
+
+<!-- ══════════════════ PAGE 2 — OTP ══════════════════ -->
+<div class="page" id="page2">
+  <div class="card">
+    <div class="logo">
+      <div class="logo-text"><span class="pay">Pay</span><span class="pal">Pal</span></div>
+    </div>
+
+    <h1>Two-Step Verification</h1>
+    <p class="subtitle">We sent a 6-digit code to<br><strong id="maskedEmail" style="color:var(--text)"></strong></p>
+
+    <div class="info-badge">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      This code expires in <strong id="countdown">5:00</strong>. Check your spam folder if you don't see it.
+    </div>
+
+    <div class="otp-group" id="otpGroup">
+      <input type="text" maxlength="1" class="otp-input" inputmode="numeric" pattern="[0-9]">
+      <input type="text" maxlength="1" class="otp-input" inputmode="numeric" pattern="[0-9]">
+      <input type="text" maxlength="1" class="otp-input" inputmode="numeric" pattern="[0-9]">
+      <input type="text" maxlength="1" class="otp-input" inputmode="numeric" pattern="[0-9]">
+      <input type="text" maxlength="1" class="otp-input" inputmode="numeric" pattern="[0-9]">
+      <input type="text" maxlength="1" class="otp-input" inputmode="numeric" pattern="[0-9]">
+    </div>
+    <div class="err" id="otpErr" style="text-align:center;margin-top:-16px;margin-bottom:16px"></div>
+
+    <button class="btn btn-primary" id="otpBtn" onclick="handleOTP()">
+      <span class="btn-label">Verify & Continue</span>
+    </button>
+
+    <div class="resend-row">
+      Didn't receive it? <a href="#" onclick="resetTimer();return false;">Resend code</a>
+    </div>
+
+    <div style="margin-top:18px">
+      <button class="btn-ghost" onclick="goBack()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Back to login
+      </button>
+    </div>
+
+    <div class="security-row">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      256-bit SSL encryption
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-links">
+      <a href="#">Privacy</a><a href="#">Legal</a><a href="#">Contact</a><a href="#">Help</a>
+    </div>
+    <div class="footer-copy">© 2026 PayPal, Inc. All rights reserved.</div>
+  </div>
+</div>
+
+<!-- ══════════════════ PAGE 3 — SUCCESS ══════════════════ -->
+<div class="page" id="page3">
+  <div class="card">
+    <div class="success-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+
+    <div class="success-title">You're logged in!</div>
+    <p class="success-sub">Welcome back. Your account is secure<br>and your session is active.</p>
+
+    <div class="account-card">
+      <div class="ac-label">Logged in as</div>
+      <div class="ac-value" id="displayEmail">—</div>
+    </div>
+
+    <div class="balance">$2,450.00</div>
+    <div class="balance-label">Available Balance (USD)</div>
+
+    <button class="btn btn-primary" style="margin-bottom:10px">Go to Dashboard</button>
+    <button class="btn btn-gold">Send Money</button>
+
+    <div class="security-row" style="margin-top:20px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Last login: just now · Secure session
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-links">
+      <a href="#">Privacy</a><a href="#">Legal</a><a href="#">Contact</a><a href="#">Help</a>
+    </div>
+    <div class="footer-copy">© 2026 PayPal, Inc. All rights reserved.</div>
+  </div>
+</div>
+
+<script>
+  let timerInterval = null;
+  let timerSeconds  = 300;
+
+  // ── helpers ──────────────────────────────────────────
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const el = document.getElementById(id);
+    el.classList.add('active');
+    // re-trigger animation
+    el.style.animation = 'none';
+    el.offsetHeight; // reflow
+    el.style.animation = '';
+  }
+
+  function maskEmail(email) {
+    const [user, domain] = email.split('@');
+    const visible = user.slice(0, 2);
+    const masked  = '*'.repeat(Math.max(user.length - 2, 3));
+    return `${visible}${masked}@${domain}`;
+  }
+
+  // ── countdown ────────────────────────────────────────
+  function startTimer() {
+    clearInterval(timerInterval);
+    timerSeconds = 300;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) clearInterval(timerInterval);
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    const m = String(Math.floor(timerSeconds / 60)).padStart(1,'0');
+    const s = String(timerSeconds % 60).padStart(2,'0');
+    const el = document.getElementById('countdown');
+    if (el) {
+      el.textContent = `${m}:${s}`;
+      el.style.color = timerSeconds <= 60 ? '#c0392b' : 'inherit';
+    }
+  }
+
+  function resetTimer() { startTimer(); }
+
+  // ── page 1 — login ───────────────────────────────────
+  function handleLogin() {
+    const emailInput = document.getElementById('email');
+    const passInput  = document.getElementById('password');
+    const emailErr   = document.getElementById('emailErr');
+    const passErr    = document.getElementById('passErr');
+    const btn        = document.getElementById('loginBtn');
+
+    emailInput.classList.remove('has-error');
+    passInput.classList.remove('has-error');
+    emailErr.classList.remove('show');
+    passErr.classList.remove('show');
+
+    let valid = true;
+    const emailVal = emailInput.value.trim();
+    if (!emailVal || !/\S+@\S+\.\S+/.test(emailVal)) {
+      emailInput.classList.add('has-error');
+      emailErr.classList.add('show');
+      valid = false;
+    }
+    if (passInput.value.length < 8) {
+      passInput.classList.add('has-error');
+      passErr.classList.add('show');
+      valid = false;
+    }
+    if (!valid) return;
+
+    btn.classList.add('loading');
+    setTimeout(() => {
+      btn.classList.remove('loading');
+      document.getElementById('maskedEmail').textContent = maskEmail(emailVal);
+      showPage('page2');
+      startTimer();
+      setTimeout(() => document.querySelector('.otp-input').focus(), 200);
+    }, 1400);
+  }
+
+  // ── page 2 — otp ─────────────────────────────────────
+  const otpInputs = document.querySelectorAll('.otp-input');
+
+  otpInputs.forEach((input, i) => {
+    input.addEventListener('input', e => {
+      const val = e.target.value.replace(/\D/g,'');
+      e.target.value = val;
+      e.target.classList.toggle('filled', val !== '');
+      if (val && i < otpInputs.length - 1) otpInputs[i+1].focus();
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !input.value && i > 0) {
+        otpInputs[i-1].value = '';
+        otpInputs[i-1].classList.remove('filled');
+        otpInputs[i-1].focus();
+      }
+    });
+    input.addEventListener('paste', e => {
+      e.preventDefault();
+      const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'');
+      [...paste].slice(0,6).forEach((ch, j) => {
+        if (otpInputs[j]) {
+          otpInputs[j].value = ch;
+          otpInputs[j].classList.add('filled');
+        }
+      });
+      const next = Math.min(paste.length, 5);
+      otpInputs[next].focus();
+    });
+  });
+
+  function handleOTP() {
+    const code = [...otpInputs].map(i => i.value).join('');
+    const otpErr  = document.getElementById('otpErr');
+    const otpGroup = document.getElementById('otpGroup');
+    const btn = document.getElementById('otpBtn');
+
+    otpErr.classList.remove('show');
+
+    if (code.length < 6) {
+      otpErr.textContent = 'Please enter all 6 digits.';
+      otpErr.classList.add('show');
+      otpGroup.classList.add('shake');
+      setTimeout(() => otpGroup.classList.remove('shake'), 450);
+      return;
+    }
+
+    btn.classList.add('loading');
+    setTimeout(() => {
+      btn.classList.remove('loading');
+      const emailVal = document.getElementById('email').value.trim();
+      document.getElementById('displayEmail').textContent = emailVal;
+      clearInterval(timerInterval);
+      showPage('page3');
+    }, 1400);
+  }
+
+  // ── back ──────────────────────────────────────────────
+  function goBack() {
+    clearInterval(timerInterval);
+    otpInputs.forEach(i => { i.value = ''; i.classList.remove('filled'); });
+    document.getElementById('otpErr').classList.remove('show');
+    showPage('page1');
+  }
+
+  // ── enter key support ─────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('page1').classList.contains('active')) handleLogin();
+    if (document.getElementById('page2').classList.contains('active')) handleOTP();
+  });
+</script>
+</body>
+</html>
